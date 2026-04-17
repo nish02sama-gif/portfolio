@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nishant Samadhar | RPG Portfolio</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- CDNs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tsparticles@2.12.0/tsparticles.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #0a0e1a;
+            --bg-panel: #111827;
+            --purple: #7c3aed;
+            --cyan: #06b6d4;
+            --green: #22c55e;
+            --gold: #f59e0b;
+            --red: #ef4444;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --glow-purple: 0 0 15px rgba(124, 58, 237, 0.2);
+            --glow-cyan: 0 0 15px rgba(6, 182, 212, 0.2);
+            --f-mono: 'Courier New', Courier, monospace;
+            --f-sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            --pixel-size: 4px;
+        }
+
+        /* --- GLOBAL --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: var(--f-sans);
+            overflow-x: hidden;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* Bento Grid Wrapper */
+        .dashboard {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding: 20px;
+            padding-top: 80px; /* Space for HUD */
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        @media (min-width: 1200px) {
+            .dashboard {
+                display: grid;
+                grid-template-columns: 320px 1fr 320px;
+                grid-template-rows: auto auto auto;
+                height: auto;
+            }
+        }
+
+        section {
+            background: rgba(17, 24, 39, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            border-radius: 8px;
+            padding: 30px;
+            position: relative;
+            opacity: 0;
+            transform: scale(0.98);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+        }
+
+        h1, h2, h3, .pixel-font {
+            font-family: 'Press Start 2P', cursive;
+            line-height: 1.4;
+            text-transform: uppercase;
+        }
+
+        .panel-title {
+            font-family: var(--f-mono);
+            font-size: 12px;
+            color: var(--gold);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid var(--gold);
+            padding-bottom: 8px;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+
+        /* Scanline Overlay (Updated to Theme) */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                rgba(10, 14, 26, 0) 0px,
+                rgba(10, 14, 26, 0.1) 1px,
+                rgba(10, 14, 26, 0.2) 2px
+            );
+            z-index: 9998;
+            pointer-events: none;
+            opacity: 0.15;
+        }
+
+        .ultra-scanlines {
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(239, 68, 68, 0.3) 50%
+            );
+            background-size: 100% 4px;
+            opacity: 0.4;
+        }
+
+        /* Custom Cursor */
+        #cursor {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--cyan);
+            pointer-events: none;
+            z-index: 10000;
+            transform: translate(-50%, -50%);
+            box-shadow: var(--glow-cyan);
+        }
+        #cursor::before, #cursor::after {
+            content: '';
+            position: absolute;
+            background: var(--cyan);
+        }
+        #cursor::before { width: 100%; height: 2px; top: 50%; left: 0; transform: translateY(-50%); }
+        #cursor::after { height: 100%; width: 2px; left: 50%; top: 0; transform: translateX(-50%); }
+
+        .trail {
+            position: fixed;
+            width: 6px;
+            height: 6px;
+            background: var(--purple);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transition: opacity 0.5s;
+        }
+
+        /* --- HUD --- */
+        #hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: var(--bg-panel);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--purple);
+            padding: 12px 25px;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 0 15px rgba(124, 58, 237, 0.2);
+        }
+
+        .hud-player {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .hud-avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--purple);
+            box-shadow: 2px 2px 0 var(--bg-dark), 4px 4px 0 var(--cyan);
+        }
+
+        .xp-container {
+            width: 300px;
+            height: 10px;
+            background: #1f2937;
+            border: 1px solid var(--text-muted);
+            position: relative;
+        }
+
+        #xp-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--cyan), var(--purple));
+            transition: width 0.3s;
+        }
+
+        .hud-nav {
+            display: flex;
+            gap: 20px;
+        }
+
+        .hud-nav a {
+            color: var(--text-main);
+            text-decoration: none;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px;
+            transition: color 0.3s;
+        }
+
+        .hud-nav a:hover {
+            color: var(--cyan);
+        }
+
+        #sound-toggle {
+            background: none;
+            border: 2px solid var(--purple);
+            color: var(--text-main);
+            padding: 5px 10px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        /* --- HERO --- */
+        #hero {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+            justify-content: center;
+            text-align: center;
+            background: transparent;
+            border: none;
+        }
+
+        #particles-js {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .hero-title {
+            font-family: var(--f-mono);
+            font-size: 3.5rem;
+            font-weight: 900;
+            margin-bottom: 10px;
+            color: var(--text-main);
+            text-shadow: 2px 0 var(--red), -2px 0 var(--cyan);
+            letter-spacing: -2px;
+        }
+
+        @keyframes glitch {
+            0%, 98%, 100% { transform: translate(0); text-shadow: 4px 4px 0 var(--purple); }
+            99% { transform: translate(3px, -3px); text-shadow: -4px -4px 0 var(--cyan); }
+        }
+
+        .pixel-avatar {
+            width: 128px;
+            height: 128px;
+            margin: 0 auto 30px;
+            background: transparent;
+            box-shadow: 
+                0 0 0 calc(3*var(--pixel-size)) var(--purple),
+                32px 32px 0 var(--cyan),
+                -32px -32px 0 var(--purple);
+            image-rendering: pixelated;
+        }
+
+        /* 8-bit Box Shadow Avatar (Simplified) */
+        .avatar-box {
+            width: var(--pixel-size);
+            height: var(--pixel-size);
+            background: var(--text-main);
+            box-shadow: 
+                4px 0 0 #fff, 8px 0 0 #fff, 12px 0 0 #fff, 
+                0 4px 0 #fff, 4px 4px 0 var(--purple), 8px 4px 0 var(--purple), 12px 4px 0 #fff, 
+                0 8px 0 #fff, 4px 8px 0 var(--purple), 8px 8px 0 var(--purple), 12px 8px 0 #fff,
+                0 12px 0 #fff, 4px 12px 0 #fff, 8px 12px 0 #fff, 12px 12px 0 #fff;
+            transform: scale(8);
+            margin: 40px auto;
+        }
+
+        .typewriter-container {
+            height: 24px;
+            margin-bottom: 40px;
+        }
+
+        .cta-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            background: transparent;
+            border: 4px solid var(--purple);
+            color: var(--text-main);
+            position: relative;
+            transition: 0.3s;
+            overflow: hidden;
+        }
+
+        .btn:hover {
+            box-shadow: var(--glow-purple);
+            transform: translateY(-5px);
+            background: var(--purple);
+        }
+
+        .player-card {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 240px;
+            background: var(--bg-panel);
+            border: 2px solid var(--purple);
+            padding: 15px;
+            text-align: left;
+            font-family: var(--f-mono);
+            font-size: 11px;
+            line-height: 1.4;
+            box-shadow: 5px 5px 0 var(--purple);
+            animation: float 4s ease-in-out infinite;
+            z-index: 100;
+        }
+
+        /* --- ABOUT (Left Panel) --- */
+        #about {
+            grid-column: 1;
+            grid-row: 1 / span 3;
+            align-items: flex-start;
+        }
+
+        .stat-row {
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .stat-label { 
+            font-size: 10px; 
+            text-transform: uppercase; 
+            display: flex; 
+            justify-content: space-between; 
+            margin-bottom: 6px; 
+            color: var(--text-muted);
+            font-family: var(--f-mono);
+        }
+        .stat-bar-bg { height: 8px; background: #1f2937; border-radius: 2px; }
+        .stat-bar-fill { height: 100%; background: var(--cyan); width: 0; }
+
+        /* --- EXPERIENCE (Right Panel) --- */
+        #experience {
+            grid-column: 3;
+            grid-row: 1 / span 3;
+            align-items: flex-start;
+        }
+
+        .quest-item {
+            border-left: 2px solid var(--cyan);
+            padding-left: 15px;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+
+        .quest-header { font-weight: bold; font-size: 12px; color: var(--cyan); font-family: var(--f-mono); }
+
+        /* Bottom Sections */
+        #skills { grid-column: 2; grid-row: 3; }
+        #projects { grid-column: 2; grid-row: 4; }
+        #github { grid-column: 1 / span 3; }
+        #contact { grid-column: 1 / span 3; }
+
+        /* --- SKILLS --- */
+        .skill-tree-container {
+            width: 100%;
+            max-height: 800px;
+            position: relative;
+            overflow: visible;
+            display: flex;
+            justify-content: center;
+        }
+
+        #skill-tree-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .skill-node {
+            width: 80px;
+            height: 80px;
+            background: var(--bg-panel);
+            border: 3px solid var(--text-muted);
+            clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+            z-index: 2;
+            transition: 0.3s;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .skill-node.active {
+            border-color: var(--cyan);
+            box-shadow: var(--glow-cyan);
+            background: rgba(6, 182, 212, 0.1);
+        }
+
+        .skill-node span { font-size: 8px; font-family: 'Press Start 2P', cursive; pointer-events: none; }
+        
+        .skill-filters { margin-bottom: 40px; display: flex; gap: 10px; }
+
+        /* --- EXPERIENCE --- */
+        .timeline {
+            width: 100%;
+            max-width: 800px;
+            border-left: 4px solid var(--purple);
+            padding-left: 40px;
+            position: relative;
+        }
+
+        .quest-card {
+            background: var(--bg-panel);
+            border: 2px solid var(--purple);
+            padding: 20px;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .quest-card::before {
+            content: '';
+            position: absolute;
+            left: -48px;
+            top: 20px;
+            width: 15px;
+            height: 15px;
+            background: var(--purple);
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+        }
+
+        .quest-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .xp-reward { color: var(--gold); font-size: 10px; font-family: 'Press Start 2P', cursive; }
+        .details { display: none; margin-top: 15px; border-top: 1px solid #1f2937; padding-top: 15px; }
+        .details.show { display: block; }
+
+        /* --- PROJECTS --- */
+        .boss-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .boss-card {
+            background: var(--bg-panel);
+            border: 4px solid var(--text-muted);
+            padding: 30px;
+            transition: 0.3s;
+        }
+
+        .boss-card:hover { 
+            border-color: var(--red); 
+            animation: shake 0.5s infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(2px, -2px); }
+            50% { transform: translate(-2px, 2px); }
+            75% { transform: translate(2px, 2px); }
+        }
+
+        .health-bar {
+            width: 100%;
+            height: 20px;
+            background: #1f2937;
+            margin: 20px 0;
+            position: relative;
+        }
+
+        .health-fill {
+            height: 100%;
+            width: 100%;
+            background: var(--red);
+            transition: width 1.5s linear;
+        }
+
+        .defeated-flash {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: var(--green);
+            font-family: 'Press Start 2P', cursive;
+            font-size: 14px;
+            display: none;
+        }
+
+        /* --- CONTACT --- */
+        .terminal-form {
+            width: 100%;
+            max-width: 600px;
+            background: black;
+            border: 1px solid var(--green);
+            padding: 30px;
+            font-family: 'Courier New', Courier, monospace;
+            color: var(--green);
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.2);
+        }
+
+        .terminal-form input, .terminal-form textarea {
+            background: transparent;
+            border: none;
+            color: var(--green);
+            width: 100%;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .terminal-form .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 18px;
+            background: var(--green);
+            animation: blink 0.8s infinite;
+            vertical-align: middle;
+        }
+
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* --- MISC --- */
+        .achievement {
+            position: fixed;
+            bottom: 40px;
+            right: 40px;
+            background: var(--bg-panel);
+            border: 4px solid var(--gold);
+            padding: 15px 25px;
+            z-index: 10001;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transform: translateY(150px);
+            transition: transform 0.5s ease;
+        }
+
+        .xp-popup {
+            position: absolute;
+            color: var(--gold);
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 10000;
+        }
+
+        #loading {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-dark);
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .loading-bar-full {
+            width: 300px;
+            height: 30px;
+            border: 4px solid var(--purple);
+            margin-top: 20px;
+        }
+        .loading-bar-inner {
+            height: 100%;
+            width: 0%;
+            background: var(--purple);
+        }
+
+        #mini-game-bug {
+            position: fixed;
+            font-size: 30px;
+            cursor: pointer;
+            z-index: 1000;
+            display: none;
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 768px) {
+            .hud-nav { display: none; }
+            .hero-title { font-size: 1.8rem; }
+            .player-card { display: none; }
+            .about-content { grid-template-columns: 1fr; }
+            section { padding-top: 80px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loading">
+        <h2 class="pixel-font">INITIALIZING PORTFOLIO...</h2>
+        <div class="loading-bar-full">
+            <div class="loading-bar-inner" id="li"></div>
+        </div>
+    </div>
+
+    <div class="scanlines" id="sl"></div>
+    <div id="cursor"></div>
+
+    <nav id="hud">
+        <div class="hud-player">
+            <div class="hud-avatar"></div>
+            <div>
+                <div class="pixel-font" style="font-size: 10px; margin-bottom: 5px;">N. SAMADHAR [LV 25]</div>
+                <div class="xp-container">
+                    <div id="xp-bar"></div>
+                </div>
+            </div>
+        </div>
+        <div class="hud-nav">
+            <a href="#hero">HOME</a>
+            <a href="#about">STATS</a>
+            <a href="#skills">SKILLS</a>
+            <a href="#experience">QUESTS</a>
+            <a href="#projects">BOSSES</a>
+            <a href="#contact">END</a>
+        </div>
+        <button id="sound-toggle">🔊</button>
+    </nav>
+
+    <div class="dashboard">
+        <!-- === SECTION 1: HERO === -->
+        <section id="hero">
+        <div id="particles-js"></div>
+        <div class="avatar-box"></div>
+        <h1 class="hero-title">NISHANT SAMADHAR</h1>
+        <div class="typewriter-container">
+            <span id="typewriter" class="pixel-font" style="font-size: 14px; color: var(--cyan);"></span>
+        </div>
+        <p style="margin-bottom: 40px; font-weight: 600; letter-spacing: 2px;">"LEVELING UP TECH, ONE TICKET AT A TIME."</p>
+        
+        <div class="cta-container">
+            <button class="btn" onclick="document.getElementById('experience').scrollIntoView({behavior:'smooth'})">[▶ VIEW MY QUESTS]</button>
+            <button class="btn" style="border-color: var(--cyan);" onclick="document.getElementById('skills').scrollIntoView({behavior:'smooth'})">[⚔ SEE MY SKILLS]</button>
+        </div>
+
+        <div class="player-card" id="draggable-card">
+            <div class="pixel-font" style="font-size: 8px; border-bottom: 1px solid var(--purple); padding-bottom: 10px; margin-bottom: 10px;">PLAYER: N. SAMADHAR</div>
+            <div style="font-size: 12px; line-height: 1.8;">
+                CLASS: IT SPECIALIST<br>
+                LEVEL: 25   GPA: 8.35<br>
+                STATUS: <span style="color: var(--green);">✅ OPEN TO WORK</span><br>
+                XP: ████████░░ 2350
+            </div>
+        </div>
+
+        <div class="pixel-font" style="position: absolute; bottom: 30px; font-size: 10px; animation: bounce 2s infinite;">▼ PRESS ↓ TO CONTINUE</div>
+    </section>
+
+    <!-- === SECTION 2: ABOUT === -->
+    <section id="about">
+        <h2 class="panel-title">CHARACTER SHEET</h2>
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('stats')">[📋 STATS]</button>
+            <button class="tab-btn" onclick="switchTab('lore')">[📖 LORE]</button>
+        </div>
+
+        <div id="stats" class="about-content active" style="grid-template-columns: 1fr; padding: 0; background: none; border: none; max-width: 100%;">
+            <div style="margin-bottom: 20px;">
+                <p class="pixel-font" style="font-size: 8px; color: var(--cyan); margin-bottom: 10px;">INFO</p>
+                <div style="font-size: 11px; line-height: 1.8; font-family: var(--f-mono);">
+                    NAME: NISHANT SAMADHAR<br>
+                    CLASS: IT SUPPORT<br>
+                    LOC: ONTARIO, CANADA<br>
+                    RANK: CS GRADUATE
+                </div>
+            </div>
+            <div style="width: 100%;">
+                <p class="pixel-font" style="font-size: 8px; color: var(--cyan); margin-bottom: 15px;">ATTRIBUTES</p>
+                <div class="stat-row">
+                    <div class="stat-label"><span>Problem Solving</span><span>90%</span></div>
+                    <div class="stat-bar-bg"><div class="stat-bar-fill" style="width: 90%;"></div></div>
+                </div>
+                <div class="stat-row">
+                    <div class="stat-label"><span>Customer Service</span><span>95%</span></div>
+                    <div class="stat-bar-bg"><div class="stat-bar-fill" style="width: 95%;"></div></div>
+                </div>
+                <div class="stat-row">
+                    <div class="stat-label"><span>Technical Support</span><span>88%</span></div>
+                    <div class="stat-bar-bg"><div class="stat-bar-fill" style="width: 88%;"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="lore" class="about-content" style="padding: 0; background: none; border: none;">
+            <p style="font-size: 11px; font-style: italic; color: var(--text-muted); line-height: 1.6;">
+                "A battle-tested Support Warrior answering the call of thousands in the citadel of Concentrix. Armed with curiosity and empathy."
+            </p>
+        </div>
+    </section>
+
+    <!-- === SECTION 3: SKILLS === -->
+    <section id="skills">
+        <h2 class="panel-title">SKILL TREE UNLOCKED</h2>
+        <div class="skill-filters">
+            <button class="tab-btn active" onclick="filterSkills('all')">ALL</button>
+            <button class="tab-btn" onclick="filterSkills('support')">SUPPORT</button>
+            <button class="tab-btn" onclick="filterSkills('technical')">TECH</button>
+            <button class="tab-btn" onclick="filterSkills('coding')">CODING</button>
+        </div>
+
+        <div class="skill-tree-container" id="st-wrap" style="height: 300px; width: 100%; max-width: 100%;">
+            <svg id="skill-tree-svg"></svg>
+            <!-- Nodes added via JS -->
+        </div>
+
+        <div style="margin-top: 20px; text-align: right; width: 100%;">
+            <p class="pixel-font" style="font-size: 8px; margin-bottom: 5px;"><span id="skills-count">0</span> / 28 NODES ACTIVE</p>
+            <div class="xp-container" style="width: 100%;">
+                <div id="skills-progress" style="height: 100%; width: 0%; background: var(--cyan);"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- === SECTION 4: EXPERIENCE === -->
+    <section id="experience">
+        <h2 class="panel-title">QUEST LOG</h2>
+        <div class="quest-item">
+            <div class="quest-header">CURRENT: CONCENTRIX</div>
+            <div style="font-size: 10px; color: var(--text-muted); margin: 5px 0;">TECH SUPPORT ADVISOR</div>
+            <div style="color: var(--green); font-size: 10px; font-family: var(--f-mono);">PROGRESS: ACTIVE</div>
+        </div>
+
+        <div class="quest-item">
+            <div class="quest-header">COMPLETED: U. OF SUDBURY</div>
+            <div style="font-size: 10px; color: var(--text-muted); margin: 5px 0;">RESIDENCE SERVICES</div>
+            <div style="color: var(--text-muted); font-size: 10px; font-family: var(--f-mono);">[SLA MET: 100%]</div>
+        </div>
+
+        <div class="quest-item">
+            <div class="quest-header">COMPLETED: MY WELLNESS</div>
+            <div style="font-size: 10px; color: var(--text-muted); margin: 5px 0;">TECHNICAL SUPPORT</div>
+            <div style="color: var(--text-muted); font-size: 10px; font-family: var(--f-mono);">[BOSS DEFEATED]</div>
+        </div>
+
+        <div style="margin-top: auto; width: 100%;">
+            <p class="pixel-font" style="font-size: 8px; color: var(--gold);">TOTAL XP: 2350</p>
+        </div>
+    </section>
+
+    <!-- === SECTION 5: PROJECTS === -->
+    <section id="projects">
+        <h2 class="panel-title" style="color: var(--red); border-color: var(--red);">BOSS BATTLE ARENA</h2>
+        <div class="boss-grid" style="grid-template-columns: 1fr; gap: 15px; width: 100%;">
+            <div class="boss-card" style="padding: 15px; border-width: 1px;">
+                <div class="pixel-font" style="font-size: 10px; margin-bottom: 5px;">👾 DATA DRAGON</div>
+                <div class="health-bar" style="height: 6px; margin: 10px 0;"><div class="health-fill"></div></div>
+                <div style="background: var(--gold); color: #000; padding: 2px 6px; font-size: 9px; font-weight: bold; display: inline-block;">DEFEATED ✓ +300 XP</div>
+            </div>
+            <div class="boss-card" style="padding: 15px; border-width: 1px;">
+                <div class="pixel-font" style="font-size: 10px; margin-bottom: 5px;">🐉 CRYPTID KING</div>
+                <div class="health-bar" style="height: 6px; margin: 10px 0;"><div class="health-fill"></div></div>
+                <div style="background: var(--gold); color: #000; padding: 2px 6px; font-size: 9px; font-weight: bold; display: inline-block;">DEFEATED ✓ +450 XP</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- === SECTION 7: GITHUB === -->
+    <section id="github">
+        <h2 class="panel-title">OPEN SOURCE REALM</h2>
+        <div style="background: #000; padding: 15px; border: 1px solid #333; width: 100%;">
+            <div class="pixel-font" style="font-size: 8px; margin-bottom: 10px; color: var(--green);">> COMMIT STREAK</div>
+            <div id="github-graph" style="display: grid; grid-template-columns: repeat(52, 1fr); gap: 1px;"></div>
+        </div>
+    </section>
+
+    <!-- === SECTION 8: CONTACT === -->
+    <section id="contact">
+        <h2 class="panel-title" style="color: var(--green); border-color: var(--green);">FINAL BOSS DOOR</h2>
+        <div class="terminal-form" style="padding: 20px; border-width: 1px;">
+            <div style="font-size: 11px; margin-bottom: 15px;">> ENTER YOUR NAME: <input type="text" id="contact-name"><span class="cursor"></span></div>
+            <div style="font-size: 11px; margin-bottom: 15px;">> ENTER YOUR EMAIL: <input type="text" id="contact-email"></div>
+            <div style="font-size: 11px; margin-bottom: 15px;">> YOUR MESSAGE: <textarea id="contact-msg" rows="3"></textarea></div>
+            <button class="btn" style="border-color: var(--green); color: var(--green); padding: 10px 20px; font-size: 10px;" onclick="sendMessage()">[▶ SEND MESSAGE]</button>
+        </div>
+    </section>
+    </div> <!-- end dashboard -->
+
+    <footer style="padding: 40px; text-align: center; border-top: 1px solid #1f2937;">
+        <p class="pixel-font" style="font-size: 8px; margin-bottom: 10px;">© 2025 NISHANT SAMADHAR — ALL RIGHTS RESERVED</p>
+        <p style="font-size: 12px; color: var(--text-muted);">"CRAFTED WITH ☕ + CODE IN ONTARIO, CANADA"</p>
+        <div class="pixel-font" style="font-size: 14px; margin-top: 20px; color: var(--cyan);">SITE XP: <span id="site-xp">0</span></div>
+    </footer>
+
+    <div class="achievement" id="ach-box">
+        <div style="font-size: 30px;">🏆</div>
+        <div>
+            <div class="pixel-font" style="font-size: 10px; color: var(--gold); margin-bottom: 5px;">ACHIEVEMENT UNLOCKED</div>
+            <div id="ach-text" style="font-size: 12px;">NAVIGATOR: REACHED NEW LANDS</div>
+        </div>
+    </div>
+
+    <div id="mini-game-bug">🐛</div>
+
+    <script>
+        // --- DATA & STATE ---
+        const state = {
+            totalXP: 2350,
+            siteXP: 0,
+            skillsUnlocked: 0,
+            soundEnabled: true,
+            sectionsVisited: new Set(),
+            bugsSquashed: 0
+        };
+
+        // --- SOUNDS (Web Audio API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playBlip(freq = 440, type = 'square', duration = 0.1) {
+            if (!state.soundEnabled) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        const sounds = {
+            blip: () => playBlip(880, 'square', 0.05),
+            confirm: () => {
+                playBlip(440, 'square', 0.1);
+                setTimeout(() => playBlip(880, 'square', 0.1), 100);
+            },
+            levelUp: () => {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((f, i) => setTimeout(() => playBlip(f, 'sine', 0.2), i * 150));
+            }
+        };
+
+        // --- LOADING ---
+        window.addEventListener('load', () => {
+            let progress = 0;
+            const bar = document.getElementById('li');
+            const interval = setInterval(() => {
+                progress += Math.random() * 10;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    gsap.to('#loading', { opacity: 0, duration: 1, onComplete: () => {
+                        document.getElementById('loading').style.display = 'none';
+                        initApp();
+                    }});
+                }
+                bar.style.width = progress + '%';
+            }, 50);
+        });
+
+        function initApp() {
+            sounds.levelUp();
+            initParticles();
+            initTypewriter();
+            initGithubGraph();
+            initSkillTree();
+            initCursor();
+            updateHUDXP();
+            
+            // Register GSAP ScrollTriggers
+            gsap.registerPlugin(ScrollTrigger);
+            document.querySelectorAll('section').forEach(section => {
+                gsap.to(section, {
+                    scrollTrigger: {
+                        trigger: section,
+                        start: "top 80%",
+                        onEnter: () => unlockAchievement(section.id)
+                    },
+                    opacity: 1,
+                    scale: 1,
+                    duration: 1,
+                    ease: "power2.out"
+                });
+            });
+
+            // XP Counting in Experience
+            ScrollTrigger.create({
+                trigger: "#experience",
+                start: "top 80%",
+                onEnter: () => {
+                    gsap.to("#total-xp-display", {
+                        innerText: state.totalXP,
+                        duration: 2,
+                        snap: { innerText: 1 },
+                        onUpdate: function() {
+                            this.targets()[0].innerText = Math.round(this.targets()[0].innerText);
+                        }
+                    });
+                }
+            });
+        }
+
+        // --- PARTICLES ---
+        function initParticles() {
+            tsParticles.load("particles-js", {
+                particles: {
+                    number: { value: 40 },
+                    color: { value: ["#7c3aed", "#06b6d4"] },
+                    links: { enable: true, color: "#7c3aed", opacity: 0.2 },
+                    move: { enable: true, speed: 1 },
+                    size: { value: { min: 1, max: 3 } }
+                }
+            });
+        }
+
+        // --- TYPEWRITER ---
+        function initTypewriter() {
+            const phrases = ["IT SUPPORT SPECIALIST", "TECH TROUBLESHOOTER", "CS GRADUATE", "LEVEL 25 TECHIE"];
+            let i = 0, j = 0, current = "", isDeleting = false;
+            const el = document.getElementById('typewriter');
+
+            function loop() {
+                const phrase = phrases[i];
+                if (isDeleting) {
+                    current = phrase.substring(0, j--);
+                } else {
+                    current = phrase.substring(0, j++);
+                }
+                el.innerText = current;
+
+                let speed = 100;
+                if (!isDeleting && current === phrase) {
+                    speed = 2000;
+                    isDeleting = true;
+                } else if (isDeleting && current === "") {
+                    isDeleting = false;
+                    i = (i + 1) % phrases.length;
+                    speed = 500;
+                }
+                setTimeout(loop, speed);
+            }
+            loop();
+        }
+
+        // --- CURSOR ---
+        function initCursor() {
+            const cursor = document.getElementById('cursor');
+            window.addEventListener('mousemove', e => {
+                gsap.to(cursor, { x: e.clientX, y: e.clientY, duration: 0.1 });
+                createTrail(e.clientX, e.clientY);
+            });
+
+            window.addEventListener('mousedown', e => {
+                sounds.blip();
+                createXPPopup(e.clientX, e.clientY);
+                state.siteXP += 1;
+                document.getElementById('site-xp').innerText = state.siteXP;
+                gsap.to(cursor, { scale: 1.5, duration: 0.1, yoyo: true, repeat: 1 });
+            });
+        }
+
+        function createTrail(x, y) {
+            const trail = document.createElement('div');
+            trail.className = 'trail';
+            trail.style.left = x + 'px';
+            trail.style.top = y + 'px';
+            document.body.appendChild(trail);
+            gsap.to(trail, { opacity: 0, scale: 0, duration: 1, onComplete: () => trail.remove() });
+        }
+
+        function createXPPopup(x, y) {
+            const p = document.createElement('div');
+            p.className = 'xp-popup';
+            p.innerText = '+1 XP';
+            p.style.left = x + 'px';
+            p.style.top = y + 'px';
+            document.body.appendChild(p);
+            gsap.to(p, { y: -50, opacity: 0, duration: 1, onComplete: () => p.remove() });
+        }
+
+        // --- SKILL TREE ---
+        const skillNodes = [
+            { id: 1, x: 500, y: 100, label: "IT SUPPORT", cat: "all" },
+            { id: 2, x: 300, y: 250, label: "CUSTOMER SERV", cat: "support" },
+            { id: 3, x: 500, y: 250, label: "TROUBLESHOOT", cat: "technical" },
+            { id: 4, x: 700, y: 250, label: "CODING", cat: "coding" },
+            { id: 5, x: 200, y: 400, label: "TICKETING", cat: "support" },
+            { id: 6, x: 400, y: 400, label: "HARDWARE", cat: "technical" },
+            { id: 7, x: 600, y: 400, label: "PYTHON", cat: "coding" },
+            { id: 8, x: 800, y: 400, label: "AI TOOLS", cat: "hot" }
+        ];
+
+        function initSkillTree() {
+            const wrap = document.getElementById('st-wrap');
+            const svg = document.getElementById('skill-tree-svg');
+            
+            // Draw Connections
+            skillNodes.forEach(n => {
+                if (n.id > 1) {
+                    const parent = skillNodes.find(p => p.id === Math.floor(n.id/2) || p.id === 1);
+                    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    line.setAttribute("x1", parent.x);
+                    line.setAttribute("y1", parent.y);
+                    line.setAttribute("x2", n.x);
+                    line.setAttribute("y2", n.y);
+                    line.setAttribute("stroke", "#94a3b8");
+                    line.setAttribute("stroke-width", "2");
+                    line.setAttribute("opacity", "0.3");
+                    svg.appendChild(line);
+                }
+            });
+
+            // Draw Nodes
+            skillNodes.forEach(n => {
+                const node = document.createElement('div');
+                node.className = 'skill-node';
+                node.style.left = (n.x - 40) + 'px';
+                node.style.top = (n.y - 40) + 'px';
+                node.innerHTML = `<span>${n.label}</span>`;
+                node.dataset.cat = n.cat;
+                node.onclick = () => {
+                    if (!node.classList.contains('active')) {
+                        node.classList.add('active');
+                        sounds.confirm();
+                        state.skillsUnlocked++;
+                        updateSkillsCounter();
+                        confetti({ origin: { x: n.x / window.innerWidth, y: n.y / window.innerHeight } });
+                    }
+                };
+                wrap.appendChild(node);
+            });
+        }
+
+        function updateSkillsCounter() {
+            document.getElementById('skills-count').innerText = state.skillsUnlocked;
+            document.getElementById('skills-progress').style.width = (state.skillsUnlocked / 28 * 100) + '%';
+        }
+
+        function filterSkills(cat) {
+            sounds.blip();
+            document.querySelectorAll('.skill-node').forEach(node => {
+                if (cat === 'all' || node.dataset.cat === cat) {
+                    node.style.opacity = '1';
+                } else {
+                    node.style.opacity = '0.3';
+                }
+            });
+        }
+
+        // --- ABOUT TABS ---
+        function switchTab(tabId) {
+            sounds.blip();
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.about-content').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        // --- PROJECTS BOSS ---
+        document.querySelectorAll('.boss-card').forEach(card => {
+            card.addEventListener('mouseenter', () => {
+                const bar = card.querySelector('.health-fill');
+                const flash = card.querySelector('.defeated-flash');
+                bar.style.width = '0%';
+                setTimeout(() => {
+                    flash.style.display = 'block';
+                    sounds.levelUp();
+                }, 1500);
+            });
+        });
+
+        // --- MINI GAME ---
+        function startDebugGame() {
+            sounds.confirm();
+            state.bugsSquashed = 0;
+            const bug = document.getElementById('mini-game-bug');
+            bug.style.display = 'block';
+            let timeLeft = 30;
+            const timer = setInterval(() => {
+                timeLeft--;
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    bug.style.display = 'none';
+                    alert("TIME UP! BUGS SQUASHED: " + state.bugsSquashed);
+                }
+                const x = Math.random() * (window.innerWidth - 50);
+                const y = Math.random() * (window.innerHeight - 50);
+                bug.style.left = x + 'px';
+                bug.style.top = y + 'px';
+            }, 1000);
+
+            bug.onclick = () => {
+                state.bugsSquashed++;
+                sounds.blip(1200);
+                state.siteXP += 10;
+                document.getElementById('site-xp').innerText = state.siteXP;
+            };
+        }
+
+        // --- ACHIEVEMENTS ---
+        function unlockAchievement(sectionId) {
+            if (state.sectionsVisited.has(sectionId)) return;
+            state.sectionsVisited.add(sectionId);
+            const box = document.getElementById('ach-box');
+            const text = document.getElementById('ach-text');
+            const titles = {
+                hero: "SPAWNED: BEGUN THE JOURNEY",
+                about: "EXPLORER: VIEWED STATS",
+                skills: "STUDENT: DISCOVERED SKILL TREE",
+                experience: "WARRIOR: READ THE QUEST LOG",
+                projects: "CHALLENGER: ENTERED THE ARENA",
+                contact: "DIPLOMAT: REACHED THE END"
+            };
+            text.innerText = titles[sectionId] || "NAVIGATOR: REACHED NEW LANDS";
+            box.style.transform = "translateY(0)";
+            sounds.levelUp();
+            setTimeout(() => box.style.transform = "translateY(150px)", 4000);
+            updateHUDXP();
+        }
+
+        function updateHUDXP() {
+            const pct = (state.sectionsVisited.size / 6) * 100;
+            document.getElementById('xp-bar').style.width = pct + '%';
+        }
+
+        // --- EASTER EGGS ---
+        let typed = "";
+        window.addEventListener('keydown', e => {
+            typed += e.key.toLowerCase();
+            if (typed.endsWith('nishant')) {
+                confetti();
+                sounds.levelUp();
+                unlockAchievement('SECRET: THE CREATOR FOUND');
+                typed = "";
+            }
+            // Konami Code Approximation
+            if (typed.endsWith('upupdowndownleftrightleftrightba')) {
+                document.getElementById('sl').classList.add('ultra-scanlines');
+                sounds.levelUp();
+                typed = "";
+            }
+        });
+
+        // --- MISC ---
+        function initGithubGraph() {
+            const graph = document.getElementById('github-graph');
+            for (let i = 0; i < 364; i++) {
+                const day = document.createElement('div');
+                day.style.width = '10px';
+                day.style.height = '10px';
+                const opacity = Math.random();
+                day.style.background = opacity > 0.5 ? `rgba(34, 197, 94, ${opacity})` : '#1f2937';
+                graph.appendChild(day);
+            }
+        }
+
+        function toggleQuestDetails(btn) {
+            sounds.blip();
+            const details = btn.nextElementSibling;
+            details.classList.toggle('show');
+            btn.innerText = details.classList.contains('show') ? "COLLAPSE ▲" : "EXPAND ▼";
+        }
+
+        function sendMessage() {
+            sounds.confirm();
+            confetti();
+            alert("MESSAGE DELIVERED! +50 XP EARNED.");
+            state.siteXP += 50;
+            document.getElementById('site-xp').innerText = state.siteXP;
+        }
+
+        document.getElementById('sound-toggle').onclick = () => {
+            state.soundEnabled = !state.soundEnabled;
+            document.getElementById('sound-toggle').innerText = state.soundEnabled ? "🔊" : "🔇";
+        };
+
+        // --- DRAGGABLE ---
+        const dragCard = document.getElementById('draggable-card');
+        let isDragging = false, offset = { x: 0, y: 0 };
+        dragCard.onmousedown = e => {
+            isDragging = true;
+            offset = { x: e.clientX - dragCard.offsetLeft, y: e.clientY - dragCard.offsetTop };
+        };
+        window.onmousemove = e => {
+            if (isDragging) {
+                dragCard.style.left = (e.clientX - offset.x) + 'px';
+                dragCard.style.top = (e.clientY - offset.y) + 'px';
+                dragCard.style.right = 'auto';
+            }
+        };
+        window.onmouseup = () => isDragging = false;
+
+    </script>
+</body>
+</html>
