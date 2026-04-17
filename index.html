@@ -14,7 +14,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/tsparticles@2.12.0/tsparticles.bundle.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
     <style>
@@ -279,10 +278,12 @@
         }
 
         .hero-title {
+            position: relative;
+            z-index: 10;
             font-family: var(--f-mono);
             font-size: 3.5rem;
             font-weight: 900;
-            margin-bottom: 10px;
+            margin-bottom: 20px;
             color: var(--text-main);
             text-shadow: 2px 0 var(--red), -2px 0 var(--cyan);
             letter-spacing: -2px;
@@ -305,18 +306,32 @@
             image-rendering: pixelated;
         }
 
-        /* 8-bit Box Shadow Avatar (Simplified) */
+        /* 8-bit Pixel Avatar */
         .avatar-box {
-            width: var(--pixel-size);
-            height: var(--pixel-size);
-            background: var(--text-main);
+            width: 128px;
+            height: 128px;
+            margin: 0 auto 20px;
+            background: var(--bg-panel);
+            border: 4px solid var(--purple);
+            position: relative;
+            image-rendering: pixelated;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .avatar-box::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 8px; height: 8px; /* One pixel size */
+            background: transparent;
             box-shadow: 
-                4px 0 0 #fff, 8px 0 0 #fff, 12px 0 0 #fff, 
-                0 4px 0 #fff, 4px 4px 0 var(--purple), 8px 4px 0 var(--purple), 12px 4px 0 #fff, 
-                0 8px 0 #fff, 4px 8px 0 var(--purple), 8px 8px 0 var(--purple), 12px 8px 0 #fff,
-                0 12px 0 #fff, 4px 12px 0 #fff, 8px 12px 0 #fff, 12px 12px 0 #fff;
-            transform: scale(8);
-            margin: 40px auto;
+                8px 0 0 #fff, 16px 0 0 #fff, 24px 0 0 #fff, 
+                0 8px 0 #fff, 8px 8px 0 var(--purple), 16px 8px 0 var(--purple), 24px 8px 0 #fff, 
+                0 16px 0 #fff, 8px 16px 0 var(--purple), 16px 16px 0 var(--purple), 24px 16px 0 #fff,
+                0 24px 0 #fff, 8px 24px 0 #fff, 16px 24px 0 #fff, 24px 24px 0 #fff;
+            transform: scale(4); /* Scale the shadows instead of the whole box to keep alignment simpler or just adjust shadows */
+            transform-origin: top left;
         }
 
         .typewriter-container {
@@ -883,6 +898,8 @@
     <div id="mini-game-bug">🐛</div>
 
     <script>
+        "use strict";
+
         // --- DATA & STATE ---
         const state = {
             totalXP: 2350,
@@ -1316,6 +1333,7 @@
         // --- EASTER EGGS ---
         let typed = "";
         window.addEventListener('keydown', e => {
+            if (!e || !e.key) return;
             typed += e.key.toLowerCase();
             if (typed.endsWith('nishant')) {
                 confetti();
